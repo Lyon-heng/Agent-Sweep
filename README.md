@@ -2,6 +2,10 @@
 
 > 本地 AI Agent 缓存与垃圾文件清理器 —— 离线、可恢复、只看你允许它看的地方。
 
+[![Build & Release](https://github.com/Lyon-heng/Agent-Sweep/actions/workflows/release.yml/badge.svg)](https://github.com/Lyon-heng/Agent-Sweep/actions/workflows/release.yml)
+[![Release](https://img.shields.io/github/v/release/Lyon-heng/Agent-Sweep?label=release)](https://github.com/Lyon-heng/Agent-Sweep/releases/latest)
+[![License](https://img.shields.io/github/license/Lyon-heng/Agent-Sweep)](LICENSE)
+
 Claude Code、Cursor、Codex、Trae 这些客户端用得越久，`%USERPROFILE%` 下堆积的会话中间产物、索引缓存、日志和沙箱临时文件就越多，几十 GB 的 C 盘空间常常是被它们悄悄吃掉的。AgentSweep 把这些路径整理成一套**静态规则库**，扫描后逐项列出体积与风险等级，由你决定清哪些。
 
 ![AgentSweep 界面](docs/screenshot.png)
@@ -54,6 +58,8 @@ npm run build      # 打包 Windows 安装版与便携版，输出到 dist/
 ```
 
 技术栈：Electron 45 + 原生 HTML/CSS/JS 渲染层，无前端框架。主进程通过 `preload.js` 暴露受限 IPC，渲染进程开启 `contextIsolation` 与 CSP，禁用 Node 注入。
+
+发布走 GitHub Actions：推送 `v*` 形式的 tag（如 `v2.0.1`）后，工作流会在 `windows-latest` 上执行 `npm ci` 与 `npm run build`，并把生成的 Setup / Portable 安装包自动上传到同名 Release。
 
 ## 目录结构
 
