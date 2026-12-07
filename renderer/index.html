@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentSweep · AI 缓存清理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar__leading">
+        <span class="app-dot" aria-hidden="true"></span>
+        <span class="titlebar__app">AgentSweep</span>
+      </div>
+      <div class="titlebar__title" id="windowTitle">清理</div>
+      <div class="titlebar__trailing">
+        <div class="admin-badge" id="adminBadge" title="权限状态检测中">
+          <span class="admin-badge__dot"></span>
+          <span id="adminBadgeText">检测权限…</span>
+        </div>
+        <div class="win-controls">
+          <button class="win-btn" id="btnMin" type="button" aria-label="最小化" title="最小化">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1" stroke-linecap="round" /></svg>
+          </button>
+          <button class="win-btn" id="btnMax" type="button" aria-label="最大化" title="最大化">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.8" y="2.8" width="6.4" height="6.4" rx="1" stroke="currentColor" stroke-width="1" fill="none" /></svg>
+          </button>
+          <button class="win-btn win-btn--close" id="btnClose" type="button" aria-label="关闭" title="关闭">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      <aside class="sidebar">
+        <nav class="nav" aria-label="主导航">
+          <div class="nav__label">资料库</div>
+          <button class="nav-item is-active" data-view="scan" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.4" stroke="currentColor" stroke-width="1.4" fill="none" /><path d="M10 6.4v3.9l2.4 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+            <span>清理</span>
+          </button>
+          <button class="nav-item" data-view="rules" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 3.6h7.1l2.9 2.9v9.9H5.2z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round" /><path d="M7.4 10h5.2M7.4 12.8h3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" /></svg>
+            <span>规则</span>
+          </button>
+          <button class="nav-item" data-view="history" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5.2V10l2.9 1.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.3" fill="none" /></svg>
+            <span>记录</span>
+          </button>
+        </nav>
+
+        <div class="sidebar__spacer"></div>
+
+        <div class="sidebar__footer">
+          <div class="sidebar__row"><span>本地规则引擎</span><span class="sidebar__value"><span id="ruleCount">—</span> 组</span></div>
+          <div class="sidebar__row"><span>规则版本</span><span class="sidebar__value" id="ruleVersion">v1.7</span></div>
+          <div class="sidebar__row"><span>网络</span><span class="sidebar__value">离线</span></div>
+        </div>
+        <div class="sidebar__version">AgentSweep <span id="appVersion">—</span></div>
+      </aside>
+
+      <main class="main" id="main">
+        <div class="admin-banner" id="adminBanner" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l7 2.6v4.7c0 4-2.9 6.2-7 7.1-4.1-.9-7-3.1-7-7.1V5.4z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round" /><path d="M10 7v3.2M10 12.6v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+          <div class="admin-banner__body">
+            <strong>当前不是管理员权限</strong>
+            <span>部分受保护目录无法读取或清理，建议以管理员身份重新启动。</span>
+          </div>
+          <button class="btn btn--small btn--tinted" id="btnElevate" type="button">以管理员身份重启</button>
+        </div>
+
+        <section class="view" id="view-scan">
+          <div class="page-title">
+            <div class="page-title__copy">
+              <h1>清理</h1>
+              <p id="pageSubtitle">检查 AI Agent 与开发工具留下的缓存，按需回收磁盘空间。</p>
+            </div>
+            <div class="page-title__actions">
+              <button class="btn btn--secondary" id="btnScan" type="button">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 6.6A6.2 6.2 0 103.8 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><path d="M15.9 3.4v3.4h-3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>重新扫描</span>
+              </button>
+            </div>
+          </div>
+
+          <section class="summary" aria-labelledby="heroTitle">
+            <div class="summary__top">
+              <div class="summary__copy">
+                <div class="summary__eyebrow">
+                  <span id="scanLabel">正在扫描本机</span>
+                  <span class="summary__time" id="scanTime"></span>
+                </div>
+                <h2 id="heroTitle">正在定位 Agent 缓存…</h2>
+                <p id="heroSub">按本地规则目录逐一统计，不会读取文件内容。</p>
+              </div>
+              <div class="summary__total">
+                <div class="summary__value" id="totalValue">—</div>
+                <div class="summary__caption">可清理</div>
+              </div>
+            </div>
+
+            <div class="capacity" role="img" aria-label="可清理空间的构成">
+              <span id="segSafe" class="capacity__seg capacity__seg--safe"></span>
+              <span id="segCaution" class="capacity__seg capacity__seg--caution"></span>
+              <span id="segData" class="capacity__seg capacity__seg--data"></span>
+            </div>
+            <div class="summary__legend">
+              <span><i class="dot dot--safe"></i>可安全清理 <b id="legendSafe">—</b></span>
+              <span><i class="dot dot--caution"></i>需谨慎 <b id="legendCaution">—</b></span>
+              <span><i class="dot dot--data"></i>用户数据 <b id="legendData">—</b></span>
+            </div>
+
+            <div class="stats">
+              <div class="stat"><span class="stat__value" id="statFiles">—</span><span class="stat__label">文件</span></div>
+              <div class="stat"><span class="stat__value" id="statTools">—</span><span class="stat__label">来源</span></div>
+              <div class="stat"><span class="stat__value" id="statErrors">—</span><span class="stat__label">无法访问</span></div>
+            </div>
+
+            <div class="disk">
+              <div class="disk__head"><span>C 盘空间</span><span id="diskText">读取中…</span></div>
+              <div class="disk__bar"><div class="disk__fill" id="diskFill"></div></div>
+            </div>
+          </section>
+
+          <div class="progress-card" id="progressCard" hidden>
+            <div class="progress-card__row">
+              <span class="progress-card__label">正在扫描 <b id="progressCurrent">—</b></span>
+              <span class="progress-card__count" id="progressCount">0 / 0</span>
+            </div>
+            <div class="progress-bar"><div class="progress-bar__fill" id="progressFill"></div></div>
+          </div>
+
+          <div class="scope">
+            <span class="scope__label">扫描范围</span>
+            <div class="scope__drives" id="driveChips"></div>
+            <label class="scope__deep" id="deepScanLabel" title="深度扫描会遍历更多目录，耗时更长">
+              <input type="checkbox" id="deepScan" />
+              <span class="scope__deep-box"></span>
+              <span>深度扫描其他磁盘</span>
+            </label>
+          </div>
+
+          <div class="toolbar">
+            <div class="search">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="4.6" stroke="currentColor" stroke-width="1.4" fill="none" /><path d="M12.6 12.6L16 16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+              <input id="searchInput" type="text" placeholder="搜索工具或清理项" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="segmented" id="riskFilter" role="group" aria-label="按风险筛选">
+              <button class="is-active" data-risk="all" type="button">全部</button>
+              <button data-risk="safe" type="button">安全</button>
+              <button data-risk="caution" type="button">谨慎</button>
+              <button data-risk="data" type="button">用户数据</button>
+            </div>
+            <button class="btn btn--small btn--secondary" id="btnSelectSafe" type="button">全选安全项</button>
+          </div>
+
+          <div class="groups" id="groups" aria-live="polite"></div>
+
+          <div class="empty" id="emptyState" hidden>
+            <div class="empty__icon">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="72 35" stroke-linecap="round" /><path d="M20.5 19.5h.1M27.5 27.5h.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            </div>
+            <h2>没有发现可清理的缓存</h2>
+            <p>本机尚未检测到已安装 AI Agent 的缓存目录，或缓存已被清理干净。</p>
+            <button class="btn btn--secondary" id="btnScanEmpty" type="button">重新扫描</button>
+          </div>
+
+          <div class="empty" id="filterEmpty" hidden>
+            <h2>没有匹配的清理项</h2>
+            <p>换个关键词，或把筛选切换回“全部”。</p>
+          </div>
+        </section>
+
+        <section class="view" id="view-rules" hidden>
+          <div class="page-title">
+            <div class="page-title__copy">
+              <h1>规则</h1>
+              <p>全部规则为本地静态路径匹配，可随时对照检查。删除操作只针对下列目录，不触碰配置、凭据与记忆文件；其他磁盘的客户端缓存会在扫描时按所选范围动态发现。</p>
+            </div>
+          </div>
+          <div class="rules" id="rulesList"></div>
+        </section>
+
+        <section class="view" id="view-history" hidden>
+          <div class="page-title">
+            <div class="page-title__copy">
+              <h1>记录</h1>
+              <p>仅保存在本机浏览器存储中，不会上传。</p>
+            </div>
+            <div class="page-title__actions">
+              <button class="btn btn--small btn--secondary" id="btnClearHistory" type="button">清空记录</button>
+            </div>
+          </div>
+          <div class="history" id="historyList"></div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <div class="statusbar__left">
+        <span class="statusbar__item"><span class="status-dot" id="statusDot"></span><span id="statusText">准备就绪</span></span>
+        <span class="statusbar__item" id="statusTargets">—</span>
+      </div>
+      <div class="statusbar__right">
+        <span class="statusbar__item" id="statusPerm">权限检测中</span>
+      </div>
+    </footer>
+
+    <div class="actionbar" id="selbar" aria-hidden="true">
+      <div class="actionbar__info">
+        <span class="actionbar__size" id="selSize">0 B</span>
+        <span class="actionbar__count" id="selCount">未选择项目</span>
+      </div>
+      <button class="btn btn--primary" id="btnClean" type="button" disabled>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.6h4V6M6.2 6l.7 9a1.2 1.2 0 001.2 1.1h3.8a1.2 1.2 0 001.2-1.1l.7-9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>移入回收站</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-layer" id="modalLayer" hidden>
+    <div class="modal-scrim" id="modalScrim"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalDesc">
+      <div class="modal__icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12M9 8V6h6v2M7.6 8l.8 10.2a1.4 1.4 0 001.4 1.3h4.4a1.4 1.4 0 001.4-1.3L16.4 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </div>
+      <h2 id="modalTitle">确认清理</h2>
+      <p class="modal__desc" id="modalDesc">项目将移入回收站，可从回收站恢复。</p>
+      <div class="modal__warn" id="modalWarn" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l7.2 12.6H2.8z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round" /><path d="M10 8v3.2M10 13.6v.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        <span>所选内容包含会话历史等用户数据，删除后应用内无法恢复。</span>
+      </div>
+      <div class="modal__safe">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l7 2.6v4.7c0 4-2.9 6.2-7 7.1-4.1-.9-7-3.1-7-7.1V5.4z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round" /><path d="M7.4 10.2l1.8 1.8 3.5-3.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none" /></svg>
+        <span id="modalSafeText">配置、凭据、会话与模型文件默认不在勾选范围；仅删除所选的缓存目录。</span>
+      </div>
+      <ul class="modal__list" id="modalList"></ul>
+      <div class="modal__actions">
+        <button class="btn btn--secondary" id="modalCancel" type="button">取消</button>
+        <button class="btn btn--primary" id="modalConfirm" type="button">移入回收站</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
